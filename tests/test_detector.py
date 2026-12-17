@@ -95,16 +95,35 @@ def test_remplissage_partiel():
     assert resultat.delta == 3.0
 
 
-def test_hausse_lente_retourne_en_veille():
+def test_remplissage_long_non_annule():
+    """Régression 0.17.10 : un versement long (> fenetre_hausse_s) ne doit PAS
+    être annulé silencieusement — il reste en HAUSSE et est confirmé après le
+    silence, avec le delta TOTAL depuis le début de la hausse."""
     d = detecteur()
     d.traiter_mesure(50.0, T0)
     d.traiter_mesure(52.0, T0 + 10)  # départ HAUSSE
-    # La hausse traîne au-delà de la fenêtre (120 s) → dérive, pas un remplissage
-    for i in range(1, 5):
-        assert d.traiter_mesure(52.0 + i, T0 + 10 + i * 60) is None
-    assert d.etat == Etat.VEILLE
-    # Pas de confirmation possible ensuite
-    assert d.confirmer_si_stable(T0 + 10_000) is None
+    # paliers de +2 % toutes les 60 s pendant 300 s (> fenetre_hausse_s = 120)
+    for i in range(1, 6):
+        assert d.traiter_mesure(52.0 + 2 * i, T0 + 10 + i * 60) is None
+        assert d.etat == Etat.HAUSSE  # plus d'annulation à la fenêtre
+    # silence de stabilisation → confirmation avec le delta total
+    resultat = d.traiter_mesure(62.0, T0 + 310 + STAB + 1)
+    assert resultat is not None
+    assert resultat.delta == 12.0  # 62 - 50, pas un delta tronqué
+    assert resultat.decision == Decision.PARTIEL
+
+
+def test_hausse_lente_un_sac_passe_en_partiel():
+    """delta ≈ 1 sac mais hausse effective > fenetre_hausse_s → PARTIEL
+    (notification) au lieu de AUTO (comptage automatique)."""
+    d = detecteur()
+    d.traiter_mesure(50.0, T0)
+    d.traiter_mesure(54.0, T0 + 10)    # +4, départ HAUSSE
+    d.traiter_mesure(58.0, T0 + 140)   # +4 → hausse effective 130 s > 120
+    resultat = d.traiter_mesure(58.0, T0 + 140 + STAB + 1)
+    assert resultat is not None
+    assert resultat.delta == 8.0
+    assert resultat.decision == Decision.PARTIEL
 
 
 def test_stabilisation_insuffisante_ne_confirme_pas():

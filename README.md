@@ -66,7 +66,7 @@ le bloc **Diagnostic** (lecture seule).
 |---|---|---|---|
 | Seuil de bruit (%) | 0,2 à 20 | 1,5 | Variations en dessous de ce seuil (en % de la cuve) sont ignorées : fluctuation du capteur, tassement des granulés. Trop bas = fausses détections ; trop haut = petits remplissages ratés. |
 | Durée de stabilisation (s) | 30 à 3600 | 180 | Silence requis (aucune nouvelle variation) après une hausse avant de confirmer le remplissage. Doit couvrir le temps que la surface des granulés se stabilise après versement. |
-| Fenêtre de hausse rapide (s) | 10 à 3600 | 120 | La hausse doit se produire en moins de ce délai pour être qualifiée de remplissage. Une hausse plus lente est considérée comme une dérive (tassement) et ignorée. |
+| Fenêtre de hausse rapide (s) | 10 à 3600 | 120 | Durée maximale de la hausse effective (dernier palier − premier palier) pour garder la confiance « comptage automatique ». Au-delà, le remplissage est TOUJOURS confirmé (jamais annulé) mais notifié en « partiel » — typique d'un versement long de plusieurs sacs. |
 
 ### Apprentissage (affinage du delta d'un sac)
 
@@ -123,7 +123,9 @@ L'apprentissage affine ensuite cette base à chaque remplissage confirmé
 - Fausses détections (notification pour du bruit) → augmenter le seuil
   de bruit, ou la fenêtre écart-type si les deltas confirmés sont dispersés.
 - Remplissage non détecté (notification jamais reçue) → vérifier que le
-  delta constaté dépasse le seuil de bruit ; baisser le seuil.
+  delta constaté dépasse le seuil de bruit ; baisser le seuil. Depuis la
+  0.17.10, un versement long (plusieurs sacs, hausse > fenêtre de hausse)
+  n'est plus jamais ignoré : il est notifié en « partiel ».
 - Remplissage non confirmé (notification en retard ou jamais) → la durée
   de stabilisation doit être supérieure à l'intervalle d'émission du
   capteur ; vérifier aussi le bouton « Tester la notification ».
@@ -135,8 +137,11 @@ L'apprentissage affine ensuite cette base à chaque remplissage confirmé
   niveau d'alerte (% de la cuve), avec le niveau actuel ; rappels périodiques
   toutes les X minutes si activés, jusqu'à remontée au-dessus du seuil.
 
-- Une hausse rapide du % (> seuil de bruit, sur ≤ fenêtre de hausse) suivie
-  d'une stabilisation (silence de la durée configurée) est un remplissage.
+- Une hausse du % (> seuil de bruit) suivie d'une stabilisation (silence de la
+  durée configurée) est un remplissage — quelle que soit la durée du versement
+  (un remplissage long de plusieurs sacs n'est jamais ignoré). Si la hausse
+  effective a dépassé la fenêtre de hausse, la décision passe en « partiel »
+  (notification) au lieu du comptage automatique.
 - **Sacs consommés = total compté par remplissages constatés.** La baisse
   du niveau n'est qu'un indicatif, elle n'incrémente jamais le compteur.
 - Delta ≈ 1 sac (confiance haute, tolérance adaptative) → **comptage

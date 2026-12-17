@@ -6,8 +6,10 @@ unitairement (pytest) en manipulant directement des mesures et timestamps.
 Principe :
   IDLE ──(hausse > bruit)──► HAUSSE ──(plus de variation pendant
   duree_stabilisation)──► evenement « remplissage » avec delta
-  Un delta ≈ delta_un_sac (tolérance adaptative) → comptage automatique.
-  Un delta partiel (> bruit, hors fenêtre) → décision "partiel" (notification).
+  Un delta ≈ delta_un_sac (tolérance adaptative) sur une hausse RAPIDE
+  (≤ fenetre_hausse_s) → comptage automatique ; sinon → « partiel » (notification).
+  Une hausse longue (plusieurs sacs) n'est JAMAIS annulée : elle est confirmée
+  après stabilisation, avec une confiance réduite (décision « partiel »).
 """
 from __future__ import annotations
 
@@ -55,7 +57,8 @@ class DetecteurRemplissage:
         delta_un_sac: % gagné pour un sac (valeur calibrée, affinée ensuite).
         seuil_bruit_pct: variations ≤ seuil considérées comme du bruit.
         duree_stabilisation_s: silence requis (s) avant de confirmer.
-        fenetre_hausse_s: la hausse doit se produire sur ≤ cette durée.
+        fenetre_hausse_s: durée max de la hausse effective pour garder la
+            confiance AUTO ; au-delà, la décision passe en PARTIEL (notification).
     """
 
     def __init__(
@@ -158,11 +161,12 @@ class DetecteurRemplissage:
 
         if self._etat == Etat.HAUSSE:
             if variation > 0:
-                # La hausse continue : on note et on repousse le chrono
+                # La hausse continue : on repousse le chrono de stabilisation.
+                # PAS d'annulation ici : un remplissage long (plusieurs sacs
+                # versés lentement, durée > fenetre_hausse_s) reste valide.
+                # La fenêtre ne sert plus qu'à réduire la confiance dans
+                # _confirmer (AUTO → PARTIEL au-delà de la fenêtre).
                 self._t_derniere_variation = timestamp
-                if timestamp - self._t_debut_hausse > self.fenetre_hausse_s:
-                    # Hausse trop lente : dérive lente tolérée, retour au repos
-                    self._etat = Etat.VEILLE
                 return None
             if timestamp - self._t_derniere_variation >= self.duree_stabilisation:
                 # Hausse arrêtée et stable depuis assez longtemps → confirmation
@@ -175,6 +179,13 @@ class DetecteurRemplissage:
         """Confirme un remplissage et réinitialise la machine."""
         delta = niveau_apres - self._niveau_avant
         decision = self.classer_delta(delta)
+        if (
+            decision == Decision.AUTO
+            and self._t_derniere_variation - self._t_debut_hausse > self.fenetre_hausse_s
+        ):
+            # Hausse effective longue (> fenetre_hausse_s), même avec delta ≈ 1 sac :
+            # confiance réduite → PARTIEL (notification) au lieu du comptage auto.
+            decision = Decision.PARTIEL
         self._etat = Etat.VEILLE
         resultat = ResultatRemplissage(
             niveau_avant=self._niveau_avant,

@@ -4,6 +4,33 @@ Suivi des évolutions de l'intégration. Chaque entrée contient la synthèse
 des changements effectués. Format inspiré de Keep a Changelog (version +
 date), antichronologique.
 
+## [0.17.10] — 2026-11-25
+
+### Correction : les remplissages longs (plusieurs sacs) n'étaient jamais détectés
+
+- **Symptôme** — Plusieurs remplissages sans aucune réaction, surtout quand
+  le versement durait longtemps (cuve basse, plusieurs sacs à verser :
+  « plus le remplissage est haut, plus il est ignoré »).
+- **Cause** — Dans `DetecteurRemplissage.traiter_mesure`, toute hausse dont la
+  durée totale dépassait `fenetre_hausse_s` (120 s par défaut) retombait
+  silencieusement en VEILLE : aucun événement, aucune notification. Un
+  versement de plusieurs sacs dépasse facilement 120 s ; à chaque palier
+  suivant une nouvelle HAUSSE redémarrait puis était annulée à nouveau —
+  le remplissage n'était jamais confirmé (le delta restant au final était
+  même classé « bruit »).
+- **Correctif (`detector.py`)** — Plus d'annulation à la fenêtre de hausse :
+  une hausse reste en HAUSSE tant que des variations positives continuent, et
+  la confirmation se fait normalement après le silence de stabilisation, avec
+  le delta TOTAL depuis le début de la hausse. La fenêtre change de sens :
+  elle ne sert plus qu'à la CONFIANCE — une hausse effective (dernier palier
+  − premier palier) > `fenetre_hausse_s` fait passer la décision de AUTO à
+  PARTIEL (notification au lieu du comptage automatique), même si delta ≈ 1 sac.
+- **Tests** — 2 tests de régression (versement long par paliers confirmé avec
+  le delta total ; hausse lente de 1 sac passée en PARTIEL) ; l'ancien test
+  d'annulation supprimé. 24/24 tests OK, 15/15 conversion.
+- **README** — Descriptions mises à jour (fenêtre de hausse = seuil de
+  confiance, plus annulation).
+
 ## [0.17.9] — 2026-11-25
 
 ### Performance : sauvegardes .storage débouncées (flush périodique)
