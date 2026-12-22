@@ -879,6 +879,18 @@ class PelletCoordinator:
         await self._sauvegarder()
         self._notify_entities()
 
+    async def async_retirer_sac_silencieux(self, nombre: int = 1) -> None:
+        """Retrait manuel silencieux : compteur uniquement, plancher à 0.
+
+        Bouton « Retirer un sac (−1) » : symétrique du bouton « Ajouter un
+        sac » — ni apprentissage, ni log, ni notification. Décrémente le
+        compteur manuel uniquement ; pour corriger un comptage automatique,
+        passer par la réponse « Correction (−1 sac) » de la notification.
+        """
+        self.data["sacs_manuels"] = max(0, self.data.get("sacs_manuels", 0) - nombre)
+        await self._sauvegarder()
+        self._notify_entities()
+
     async def async_add_bag(self, nombre: int = 1) -> None:
         """Service pellet_tracker.add_bag."""
         self._compter_sac(source="manuel", nombre=nombre)

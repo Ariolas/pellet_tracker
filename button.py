@@ -15,6 +15,7 @@ async def async_setup_entry(hass, entry: PelletConfigEntry, async_add_entities) 
         PelletTesterNotificationButton(entry.runtime_data, entry),
         PelletResetLearningButton(entry.runtime_data, entry),
         PelletAjouterSacButton(entry.runtime_data, entry),
+        PelletRetirerSacButton(entry.runtime_data, entry),
     ])
 
 
@@ -96,3 +97,32 @@ class PelletAjouterSacButton(ButtonEntity):
 
     async def async_press(self) -> None:
         await self.coordinator.async_ajouter_sac_silencieux()
+
+
+class PelletRetirerSacButton(ButtonEntity):
+    """Retire un sac au compteur « Sacs consommés » (−1, silencieux).
+
+    Symétrique du bouton « Ajouter un sac » : décrémente uniquement le
+    compteur manuel (plancher à 0), ni apprentissage, ni notification, ni
+    log. Annule un ajout manuel ; pour corriger un comptage automatique,
+    utiliser la réponse « Correction (−1 sac) » de la notification de
+    détection auto.
+    """
+
+
+    _attr_name = "Retirer un sac"
+    _attr_has_entity_name = True
+    _attr_should_poll = False
+    _attr_icon = "mdi:minus"
+
+    def __init__(self, coordinator: PelletCoordinator, entry: PelletConfigEntry) -> None:
+        self.coordinator = coordinator
+        self._attr_unique_id = f"{entry.entry_id}_retirer_sac"
+
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, entry.entry_id)},
+            name=entry.title,
+        )
+
+    async def async_press(self) -> None:
+        await self.coordinator.async_retirer_sac_silencieux()

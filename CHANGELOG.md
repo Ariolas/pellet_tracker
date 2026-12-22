@@ -4,6 +4,21 @@ Suivi des évolutions de l'intégration. Chaque entrée contient la synthèse
 des changements effectués. Format inspiré de Keep a Changelog (version +
 date), antichronologique.
 
+## [0.17.11] — 2026-11-25
+
+### Fonctionnalité : bouton « Retirer un sac » (−1)
+
+- **button.py** — Nouveau bouton `PelletRetirerSacButton` (« Retirer un sac »,
+  icône `mdi:minus`), symétrique du bouton « Ajouter un sac » : décrémente le
+  compteur manuel `sacs_manuels` avec **plancher à 0**, silencieux (ni
+  apprentissage, ni log, ni notification). Pour corriger un comptage
+  automatique, la réponse « Correction (−1 sac) » de la notification de
+  détection reste le mécanisme prévu.
+- **coordinator.py** — Nouvelle méthode `async_retirer_sac_silencieux()`
+  (sauvegarde via le mécanisme de persistance différée, `await _sauvegarder()`).
+- **README.md** — Entité documentée dans la liste des boutons.
+- Tests inchangés : 24/24 + 15/15 (aucune logique de détecteur modifiée).
+
 ## [0.17.10] — 2026-11-25
 
 ### Correction : les remplissages longs (plusieurs sacs) n'étaient jamais détectés

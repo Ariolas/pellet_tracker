@@ -166,6 +166,7 @@ L'apprentissage affine ensuite cette base à chaque remplissage confirmé
 - `button` Tester la notification (envoie un test aux appareils sélectionnés)
 - `button` Réinitialiser l'apprentissage (efface les deltas confirmés, repart du delta de base — à réserver à un changement de capteur ou une recalibration)
 - `button` Ajouter un sac (+1, silencieux : compteur uniquement, ni apprentissage ni notification — contrairement au service add_bag qui journalise)
+- `button` Retirer un sac (−1, silencieux : décrémente le compteur manuel, plancher à 0 — annule un ajout manuel ; pour corriger un comptage auto, voir la réponse « Correction (−1 sac) » de la notification)
 - `event` Dernier remplissage VALIDÉ — se déclenche uniquement sur Acquitter / Sac complet / Fin de sac (attributs : delta, décision, réponse, niveaux, dates de remplissage et de validation)
 
 ## Services
